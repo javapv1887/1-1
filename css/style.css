@@ -315,12 +315,13 @@ h1, h2, h3, p, figure { margin: 0; }
   transition: background-color 160ms ease, border-color 160ms ease, transform 160ms ease;
 }
 
-.button:hover:not(:disabled) { transform: translateY(-2px); }
-.button:disabled { cursor: not-allowed; opacity: 0.55; }
+.button:hover:not(:disabled):not([aria-disabled="true"]) { transform: translateY(-2px); }
+.button:disabled,
+.button[aria-disabled="true"] { cursor: not-allowed; opacity: 0.55; }
 .button-primary { color: var(--button-text); background: var(--button-fill); }
 .button-primary:hover:not(:disabled) { background: var(--button-hover); }
 .button-secondary { color: var(--ink); background: var(--surface); border-color: var(--strong-line); }
-.button-secondary:hover { background: var(--accent-fill); }
+.button-secondary:hover:not([aria-disabled="true"]) { background: var(--accent-fill); }
 
 .hero-art {
   display: grid;
@@ -435,6 +436,15 @@ h1, h2, h3, p, figure { margin: 0; }
   align-items: flex-start;
   gap: 0.85rem;
   padding: 1.15rem;
+}
+
+.skill-card.reveal {
+  transition: opacity 420ms ease, transform 420ms ease, box-shadow 180ms ease, border-color 180ms ease;
+}
+
+.skill-card:hover {
+  border-color: var(--strong-line);
+  box-shadow: var(--shadow-raised);
 }
 
 .skill-mark {

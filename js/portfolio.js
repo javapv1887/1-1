@@ -104,14 +104,15 @@ const typeHeroTitle = () => {
 const revealSections = () => {
   if (!("IntersectionObserver" in window) || reducedMotion.matches) return;
 
+  const revealThreshold = 0.2;
   const observer = new IntersectionObserver((entries) => {
-    entries.forEach(({ isIntersecting, target }) => {
-      if (isIntersecting) {
+    entries.forEach(({ intersectionRatio, target }) => {
+      if (intersectionRatio >= revealThreshold) {
         target.classList.remove("is-pending");
         observer.unobserve(target);
       }
     });
-  }, { threshold: 0.2 });
+  }, { threshold: revealThreshold });
 
   document.querySelectorAll(".reveal").forEach((element) => {
     element.classList.add("is-pending");
@@ -157,13 +158,19 @@ const projectCard = ({ name, description, language, stargazers_count: stars }) =
 const renderProjects = () => {
   const { status, repositories, detail } = projectState;
   const hasProjects = status === "success";
-  projectGrid.setAttribute("aria-busy", String(status === "loading"));
+  const isLoading = status === "loading";
+  const showRetry = status === "error" || (isLoading && !retryButton.hidden);
+  projectGrid.setAttribute("aria-busy", String(isLoading));
   projectStatus.classList.toggle("visually-hidden", hasProjects);
   projectStatus.textContent = hasProjects
     ? `공개 저장소 ${repositories.length}개를 불러왔습니다.`
     : [projectMessages[status], detail].filter(Boolean).join(" ");
   projectGrid.innerHTML = hasProjects ? repositories.map(projectCard).join("") : "";
-  retryButton.hidden = status !== "error";
+  if (!showRetry && document.activeElement === retryButton) {
+    document.querySelector("#projects").focus({ preventScroll: true });
+  }
+  retryButton.hidden = !showRetry;
+  retryButton.setAttribute("aria-disabled", String(isLoading));
 };
 
 const loadProjects = async () => {
