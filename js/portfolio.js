@@ -72,11 +72,15 @@ topButton.addEventListener("click", () => {
   document.querySelector(".wordmark").focus({ preventScroll: true });
 });
 
+const heroTitle = document.querySelector("#hero-title");
+let heroTypingTimer;
+
 const typeHeroTitle = () => {
   if (reducedMotion.matches) return;
 
-  const name = document.querySelector(".hero-title-name");
-  const period = document.querySelector(".hero-title-period");
+  window.clearInterval(heroTypingTimer);
+  const name = heroTitle.querySelector(".hero-title-name");
+  const period = heroTitle.querySelector(".hero-title-period");
   const letters = Array.from(name.textContent, (character) => {
     const letter = document.createElement("span");
     letter.textContent = character;
@@ -85,21 +89,60 @@ const typeHeroTitle = () => {
   });
 
   name.replaceChildren(...letters);
+  period.classList.remove("hero-title-caret");
   period.classList.add("is-untyped");
   const characters = [...letters, period];
   let index = 0;
   characters[index].classList.add("hero-title-caret");
 
-  const timer = window.setInterval(() => {
+  heroTypingTimer = window.setInterval(() => {
     characters[index].classList.remove("is-untyped", "hero-title-caret");
     index += 1;
     if (index === characters.length) {
-      window.clearInterval(timer);
+      window.clearInterval(heroTypingTimer);
       return;
     }
     characters[index].classList.add("hero-title-caret");
-  }, 90);
+  }, 105);
 };
+
+const heroTitleThreshold = 0.75;
+let heroTypingStart;
+const heroTitleObserver = "IntersectionObserver" in window
+  ? new IntersectionObserver((entries, observer) => {
+    const entry = entries.at(-1);
+    window.clearTimeout(heroTypingStart);
+    if (entry.intersectionRatio < heroTitleThreshold) return;
+
+    heroTypingStart = window.setTimeout(() => {
+      observer.unobserve(entry.target);
+      if (document.hidden) {
+        scheduleHeroTyping();
+        return;
+      }
+      typeHeroTitle();
+    }, 250);
+  }, { threshold: heroTitleThreshold })
+  : null;
+
+const scheduleHeroTyping = () => {
+  if (reducedMotion.matches) return;
+  if (document.hidden) {
+    document.addEventListener("visibilitychange", scheduleHeroTyping, { once: true });
+    return;
+  }
+  if (heroTitleObserver) {
+    heroTitleObserver.observe(heroTitle);
+  } else {
+    typeHeroTitle();
+  }
+};
+
+document.querySelectorAll('a[href="#home"]').forEach((link) => {
+  link.addEventListener("click", scheduleHeroTyping);
+});
+
+window.addEventListener("pageshow", scheduleHeroTyping, { once: true });
 
 const revealSections = () => {
   if (!("IntersectionObserver" in window) || reducedMotion.matches) return;
@@ -266,6 +309,5 @@ form.querySelector('button[type="submit"]').disabled = false;
 root.dataset.enhanced = "";
 renderTheme();
 renderScrollControls();
-typeHeroTitle();
 revealSections();
 loadProjects();
