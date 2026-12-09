@@ -72,6 +72,35 @@ topButton.addEventListener("click", () => {
   document.querySelector(".wordmark").focus({ preventScroll: true });
 });
 
+const typeHeroTitle = () => {
+  if (reducedMotion.matches) return;
+
+  const name = document.querySelector(".hero-title-name");
+  const period = document.querySelector(".hero-title-period");
+  const letters = Array.from(name.textContent, (character) => {
+    const letter = document.createElement("span");
+    letter.textContent = character;
+    letter.classList.add("is-untyped");
+    return letter;
+  });
+
+  name.replaceChildren(...letters);
+  period.classList.add("is-untyped");
+  const characters = [...letters, period];
+  let index = 0;
+  characters[index].classList.add("hero-title-caret");
+
+  const timer = window.setInterval(() => {
+    characters[index].classList.remove("is-untyped", "hero-title-caret");
+    index += 1;
+    if (index === characters.length) {
+      window.clearInterval(timer);
+      return;
+    }
+    characters[index].classList.add("hero-title-caret");
+  }, 90);
+};
+
 const revealSections = () => {
   if (!("IntersectionObserver" in window) || reducedMotion.matches) return;
 
@@ -230,5 +259,6 @@ form.querySelector('button[type="submit"]').disabled = false;
 root.dataset.enhanced = "";
 renderTheme();
 renderScrollControls();
+typeHeroTitle();
 revealSections();
 loadProjects();

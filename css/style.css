@@ -275,7 +275,22 @@ h1, h2, h3, p, figure { margin: 0; }
   letter-spacing: -0.075em;
 }
 
-.hero h1 span { color: var(--accent); }
+.hero-title-period { color: var(--accent); }
+
+@media (prefers-reduced-motion: no-preference) {
+  .hero-title-name .is-untyped,
+  .hero-title-period.is-untyped { color: transparent; }
+
+  .hero-title-caret { position: relative; }
+  .hero-title-caret::before {
+    position: absolute;
+    inset-block: 0.12em;
+    inset-inline-start: -0.025em;
+    border-inline-start: 0.03em solid var(--accent);
+    content: "";
+  }
+}
+
 .hero-description { color: var(--muted); font-size: clamp(1.05rem, 2vw, 1.28rem); }
 .wide-break { display: none; }
 
