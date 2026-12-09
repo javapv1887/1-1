@@ -23,13 +23,15 @@ MinseokPark의 관심 분야와 GitHub 공개 저장소를 소개하는 반응�
 
 ## 배포
 
-GitHub Pages에 사용할 공개 저장소는 `javapv1887/1-1`이며, 배포 소스는 `main` 브랜치의 루트입니다.
+GitHub Pages는 공개 저장소 `javapv1887/1-1`의 `main` 브랜치 루트에서 사이트를 배포합니다.
 
 - [저장소 주소](https://github.com/javapv1887/1-1)
 - [GitHub Pages 배포 주소](https://javapv1887.github.io/1-1/)
 
 ## 스크린샷
 
+공개 배포 주소에서 Chrome으로 촬영했습니다.
+
 | 데스크톱 | 모바일 | 다크 모드 |
 | --- | --- | --- |
-| [1440px 화면](images/screenshots/desktop.png) | [390px 화면](images/screenshots/mobile.png) | [1440px 화면](images/screenshots/dark-mode.png) |
+| ![1440px 데스크톱 화면](images/screenshots/desktop.png) | ![390px 모바일 화면](images/screenshots/mobile.png) | ![1440px 다크 모드 화면](images/screenshots/dark-mode.png) |
