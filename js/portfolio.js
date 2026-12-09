@@ -40,7 +40,12 @@ const renderMenu = (isOpen) => {
 };
 
 menuButton.addEventListener("click", () => {
-  renderMenu(menuButton.getAttribute("aria-expanded") === "false");
+  const opening = menuButton.getAttribute("aria-expanded") === "false";
+  renderMenu(opening);
+  if (opening) {
+    navigation.scrollTop = 0;
+    navigation.querySelector("a").focus({ preventScroll: true });
+  }
 });
 
 navigation.querySelectorAll("a").forEach((link) => {
@@ -89,7 +94,6 @@ const owner = "javapv1887";
 const reposUrl = new URL(`https://api.github.com/users/${owner}/repos`);
 reposUrl.search = new URLSearchParams({ sort: "updated", per_page: "100" });
 
-const projectsPanel = document.querySelector("#projects-panel");
 const projectGrid = document.querySelector("#project-grid");
 const projectStatus = document.querySelector("#project-status");
 const retryButton = document.querySelector("#project-retry");
@@ -123,9 +127,13 @@ const projectCard = ({ name, description, language, stargazers_count: stars }) =
 
 const renderProjects = () => {
   const { status, repositories, detail } = projectState;
-  projectsPanel.setAttribute("aria-busy", String(status === "loading"));
-  projectStatus.textContent = [projectMessages[status], detail].filter(Boolean).join(" ");
-  projectGrid.innerHTML = status === "success" ? repositories.map(projectCard).join("") : "";
+  const hasProjects = status === "success";
+  projectGrid.setAttribute("aria-busy", String(status === "loading"));
+  projectStatus.classList.toggle("visually-hidden", hasProjects);
+  projectStatus.textContent = hasProjects
+    ? `공개 저장소 ${repositories.length}개를 불러왔습니다.`
+    : [projectMessages[status], detail].filter(Boolean).join(" ");
+  projectGrid.innerHTML = hasProjects ? repositories.map(projectCard).join("") : "";
   retryButton.hidden = status !== "error";
 };
 
@@ -136,7 +144,10 @@ const loadProjects = async () => {
   renderProjects();
 
   try {
-    const response = await fetch(reposUrl, { headers: { Accept: "application/vnd.github+json" } });
+    const response = await fetch(reposUrl, {
+      headers: { Accept: "application/vnd.github+json" },
+      signal: AbortSignal.timeout(10_000)
+    });
     if (response.status === 403 || response.status === 429) {
       projectState.detail = "GitHub 요청이 제한되었습니다. 잠시 후 다시 시도해 주세요.";
     }
@@ -146,7 +157,10 @@ const loadProjects = async () => {
     if (!Array.isArray(repositories)) throw new Error("GitHub API: 저장소 목록이 아닙니다.");
     projectState.repositories = repositories;
     projectState.status = repositories.length > 0 ? "success" : "empty";
-  } catch {
+  } catch (error) {
+    if (error.name === "TimeoutError") {
+      projectState.detail = "GitHub 응답이 지연되고 있습니다. 다시 시도해 주세요.";
+    }
     projectState.status = "error";
   }
 
@@ -212,6 +226,7 @@ form.addEventListener("submit", (event) => {
   formStatus.textContent = "입력 내용을 확인했습니다.";
 });
 
+form.querySelector('button[type="submit"]').disabled = false;
 root.dataset.enhanced = "";
 renderTheme();
 renderScrollControls();
