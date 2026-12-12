@@ -10,12 +10,14 @@ const themeKey = "minseokpark-portfolio-theme";
 const mobileViewport = window.matchMedia("(width < 768px)");
 const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 
-const pageState = { theme: "light" };
+const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+const pageState = { theme: prefersDark ? "dark" : "light" };
 
 try {
-  pageState.theme = localStorage.getItem(themeKey) === "dark" ? "dark" : "light";
+  const savedTheme = localStorage.getItem(themeKey);
+  if (savedTheme === "dark" || savedTheme === "light") pageState.theme = savedTheme;
 } catch {
-  // The toggle can still work for this visit if storage is unavailable.
+  // 저장소를 읽을 수 없으면 기기의 기본 테마로 시작합니다.
 }
 
 const renderTheme = () => {
@@ -52,6 +54,13 @@ navigation.querySelectorAll("a").forEach((link) => {
   link.addEventListener("click", () => renderMenu(false));
 });
 
+const closeOutsideMenu = ({ target }) => {
+  if (!navigation.classList.contains("active")) return;
+  if (!navigation.contains(target) && !menuButton.contains(target)) renderMenu(false);
+};
+
+document.addEventListener("click", closeOutsideMenu);
+document.addEventListener("focusin", closeOutsideMenu);
 document.addEventListener("keydown", (event) => {
   if (event.key === "Escape" && navigation.classList.contains("active")) {
     renderMenu(false);
@@ -168,10 +177,11 @@ const reposUrl = new URL(`https://api.github.com/users/${owner}/repos`);
 reposUrl.search = new URLSearchParams({ sort: "updated", per_page: "100" });
 
 const projectGrid = document.querySelector("#project-grid");
+const projectFilters = document.querySelector("#project-filters");
 const projectStatus = document.querySelector("#project-status");
 const retryButton = document.querySelector("#project-retry");
 const starsFormat = new Intl.NumberFormat("ko-KR");
-const projectState = { status: "idle", repositories: [], detail: "" };
+const projectState = { status: "idle", repositories: [], language: "", detail: "" };
 
 const projectMessages = {
   loading: "프로젝트를 불러오는 중…",
@@ -182,9 +192,28 @@ const projectMessages = {
 const htmlEntities = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
 const escapeHtml = (text) => String(text).replace(/[&<>"']/g, (character) => htmlEntities[character]);
 
+const languageLabel = (language) => language || "언어 미지정";
+
+const createLanguageButtons = (repositories) => {
+  const counts = new Map([["", repositories.length]]);
+  repositories.forEach((repo) => {
+    const language = languageLabel(repo.language);
+    counts.set(language, (counts.get(language) || 0) + 1);
+  });
+
+  projectFilters.replaceChildren();
+  counts.forEach((count, language) => {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.dataset.language = language;
+    button.textContent = `${language || "전체"} (${count})`;
+    projectFilters.append(button);
+  });
+};
+
 const projectCard = ({ name, description, language, stargazers_count: stars }) => {
   const url = `https://github.com/${owner}/${encodeURIComponent(name)}`;
-  const languageText = language ? `<span class="project-language">${escapeHtml(language)}</span>` : "";
+  const languageText = `<span class="project-language">${escapeHtml(languageLabel(language))}</span>`;
 
   return `
     <article class="project-card">
@@ -199,16 +228,21 @@ const projectCard = ({ name, description, language, stargazers_count: stars }) =
 };
 
 const renderProjects = () => {
-  const { status, repositories, detail } = projectState;
+  const { status, repositories, language, detail } = projectState;
   const hasProjects = status === "success";
+  const visibleRepositories = repositories.filter((repo) => !language || languageLabel(repo.language) === language);
   const isLoading = status === "loading";
   const showRetry = status === "error" || (isLoading && !retryButton.hidden);
+  projectFilters.hidden = !hasProjects;
+  projectFilters.querySelectorAll("button").forEach((button) => {
+    button.setAttribute("aria-pressed", String(button.dataset.language === language));
+  });
   projectGrid.setAttribute("aria-busy", String(isLoading));
   projectStatus.classList.toggle("visually-hidden", hasProjects);
   projectStatus.textContent = hasProjects
-    ? `공개 저장소 ${repositories.length}개를 불러왔습니다.`
+    ? `${language || "전체"} 프로젝트 ${visibleRepositories.length}개를 표시합니다.`
     : [projectMessages[status], detail].filter(Boolean).join(" ");
-  projectGrid.innerHTML = hasProjects ? repositories.map(projectCard).join("") : "";
+  projectGrid.innerHTML = hasProjects ? visibleRepositories.map(projectCard).join("") : "";
   if (!showRetry && document.activeElement === retryButton) {
     document.querySelector("#projects").focus({ preventScroll: true });
   }
@@ -216,10 +250,27 @@ const renderProjects = () => {
   retryButton.setAttribute("aria-disabled", String(isLoading));
 };
 
+// 나중에 만들어지는 버튼의 클릭도 부모 한 곳에서 처리합니다.
+projectFilters.addEventListener("click", (event) => {
+  const button = event.target.closest("button[data-language]");
+  if (!button || button.dataset.language === projectState.language) return;
+  projectState.language = button.dataset.language;
+  renderProjects();
+});
+
+const httpErrorMessage = (status) => {
+  if (status === 403 || status === 429) {
+    return `HTTP ${status} · GitHub 요청이 제한되었습니다. 잠시 후 다시 시도해 주세요.`;
+  }
+  if (status === 404) return "HTTP 404 · GitHub 계정을 찾을 수 없습니다. 계정 주소를 확인해 주세요.";
+  if (status >= 500) return `HTTP ${status} · GitHub 서버 오류입니다. 잠시 후 다시 시도해 주세요.`;
+  return `HTTP ${status} · GitHub 요청에 실패했습니다. 잠시 후 다시 시도해 주세요.`;
+};
+
 const loadProjects = async () => {
   if (projectState.status === "loading") return;
 
-  Object.assign(projectState, { status: "loading", repositories: [], detail: "" });
+  Object.assign(projectState, { status: "loading", repositories: [], language: "", detail: "" });
   renderProjects();
 
   try {
@@ -227,18 +278,24 @@ const loadProjects = async () => {
       headers: { Accept: "application/vnd.github+json" },
       signal: AbortSignal.timeout(10_000)
     });
-    if (response.status === 403 || response.status === 429) {
-      projectState.detail = "GitHub 요청이 제한되었습니다. 잠시 후 다시 시도해 주세요.";
-    }
-    if (!response.ok) throw new Error(`GitHub API: ${response.status}`);
+    if (!response.ok) throw new Error(httpErrorMessage(response.status));
 
     const repositories = await response.json();
-    if (!Array.isArray(repositories)) throw new Error("GitHub API: 저장소 목록이 아닙니다.");
+    if (!Array.isArray(repositories) || repositories.some((repo) => typeof repo?.name !== "string")) {
+      throw new SyntaxError("잘못된 저장소 목록");
+    }
+    if (repositories.length) createLanguageButtons(repositories);
     projectState.repositories = repositories;
     projectState.status = repositories.length > 0 ? "success" : "empty";
   } catch (error) {
     if (error.name === "TimeoutError") {
-      projectState.detail = "GitHub 응답이 지연되고 있습니다. 다시 시도해 주세요.";
+      projectState.detail = "10초 안에 응답을 받지 못했습니다. 다시 시도해 주세요.";
+    } else if (error instanceof TypeError) {
+      projectState.detail = "GitHub에 연결할 수 없습니다. 인터넷 연결을 확인한 뒤 다시 시도해 주세요.";
+    } else if (error instanceof SyntaxError) {
+      projectState.detail = "GitHub 응답 형식이 올바르지 않습니다. 잠시 후 다시 시도해 주세요.";
+    } else {
+      projectState.detail = error.message;
     }
     projectState.status = "error";
   }
@@ -269,8 +326,7 @@ const updateField = (field) => {
   const errorElement = document.getElementById(field.getAttribute("aria-describedby"));
   formState.errors[field.name] = error;
   field.setAttribute("aria-invalid", String(Boolean(error)));
-  errorElement.textContent = error;
-  errorElement.hidden = !error;
+  if (errorElement.textContent !== error) errorElement.textContent = error;
 };
 
 fields.forEach((field) => {

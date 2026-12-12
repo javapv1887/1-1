@@ -1,5 +1,6 @@
 :root {
   color-scheme: light;
+  /* 본문, 카드, 섹션의 배경과 글자 대비 */
   --background: #f8f8f2;
   --surface: #fffefa;
   --band: #eef2e9;
@@ -7,6 +8,7 @@
   --muted: #4e5c51;
   --line: #d8dfd3;
   --strong-line: #b5c2b5;
+  /* 강조색, 버튼의 기본·호버 상태와 프로필 장식 */
   --accent: #397345;
   --accent-fill: #d9f5c9;
   --button-fill: #203827;
@@ -14,8 +16,10 @@
   --button-text: #fffefa;
   --art: #e4f2da;
   --art-dot: #6e92737a;
+  /* 폼 검증 결과 */
   --error: #a22925;
   --success: #276137;
+  /* 헤더와 카드의 그림자, 공통 크기와 여백 */
   --header-bg: #f8f8f2f2;
   --shadow: 0 12px 30px #263c2510;
   --shadow-raised: 0 18px 35px #263c251f;
@@ -24,11 +28,13 @@
   --gap: 1rem;
   --header-height: 4.25rem;
   --content-width: 73rem;
+  /* 본문, 이름, 기술 기호에 쓰는 글꼴 */
   --font-body: system-ui, -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
   --font-display: "Helvetica Neue", Arial, sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, Consolas, monospace;
 }
 
+/* 다크 모드도 레이아웃과 글꼴은 공유하고 색과 그림자만 바꿉니다. */
 [data-theme="dark"] {
   color-scheme: dark;
   --background: #17211a;
@@ -99,7 +105,7 @@ h1, h2, h3, p, figure { margin: 0; }
 
 .skip-link:focus { transform: translateY(0); }
 
-.visually-hidden {
+.visually-hidden, .field-error:empty {
   position: absolute;
   width: 1px;
   height: 1px;
@@ -463,6 +469,33 @@ h1, h2, h3, p, figure { margin: 0; }
 
 .projects-band { background: var(--band); }
 .projects-panel { min-height: 8rem; }
+.project-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  margin-bottom: 1.15rem;
+}
+
+.project-filters button {
+  max-width: 100%;
+  min-height: 2.75rem;
+  padding: 0.5rem 1rem;
+  border: 1px solid var(--strong-line);
+  border-radius: 2rem;
+  color: var(--ink);
+  background: var(--surface);
+  font-size: 0.9rem;
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+
+.project-filters button:hover { border-color: var(--accent); }
+.project-filters button[aria-pressed="true"] {
+  border-color: var(--button-fill);
+  color: var(--button-text);
+  background: var(--button-fill);
+}
+
 .project-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr)); }
 .project-card { display: flex; flex-direction: column; padding: 1.3rem; transition: box-shadow 180ms ease, transform 180ms ease, border-color 180ms ease; }
 .project-card:hover { transform: translateY(-3px); box-shadow: var(--shadow-raised); border-color: var(--strong-line); }
@@ -532,6 +565,7 @@ h1, h2, h3, p, figure { margin: 0; }
 .reveal.is-pending { opacity: 0; transform: translateY(0.75rem); }
 .reveal.is-pending:focus-within { opacity: 1; transform: none; }
 
+/* 메뉴 여섯 개를 한 줄에 넣고 이름과 이메일을 나란히 놓을 공간이 생깁니다. */
 @media (min-width: 768px) {
   :root { --gutter: 2.25rem; --gap: 1.2rem; --header-height: 4.5rem; }
   .site-nav, [data-enhanced] .site-nav {
@@ -556,6 +590,7 @@ h1, h2, h3, p, figure { margin: 0; }
   .contact-form { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
+/* 입력 칸의 너비를 확보하면서 문의 설명을 폼 왼쪽으로 옮깁니다. */
 @media (min-width: 1024px) {
   :root { --gutter: 3rem; --header-height: 4.75rem; }
   .wide-break { display: initial; }
